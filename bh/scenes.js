@@ -1,4 +1,4 @@
-/* 8種類の場面と、groma に渡す操作（use / start / stop / resize / setActive） */
+/* 9種類の場面と、groma に渡す操作（use / start / stop / resize / setActive） */
 (function () {
 'use strict';
 const X = window.GromaBlackHoles, E = X._;
@@ -111,6 +111,11 @@ const portrait = (w, h) => h > w * 1.15;
 E.variant('edge', '真横', (g, sh) => new DiskScene(g, sh, {
   D: 160, rIn: 6, rFade: 9.5, rOut: 30, T0: 1.8, sigma: 1.05, tau: 4.5, expo: 1.3, doppler: .85, comp: .34, fine: .55, sT: .25, hue: 1.7, rate: 6, life: 150, age: 14, glowK: .11, stars: 4000, starMag: .8,
   layout: (w, h) => portrait(w, h) ? { shadow: .395 * w, inc: 85.7, cy: -8 } : { shadow: Math.max(128, .205 * h), inc: 85.0, cy: -7 }
+}));
+// 斜めに傾けた円盤。穴に寄って大きく見せ、数字と人数は円盤より上の影の中に入れる
+E.variant('tilt', '斜め', (g, sh) => new DiskScene(g, sh, {
+  D: 120, rIn: 6, rFade: 11, rOut: 32, T0: 2.9, sigma: 1.25, tau: 4.5, expo: 1.65, doppler: .6, comp: .45, fine: .6, sT: .22, hue: 1.7, rate: 5, life: 160, age: 15, glowK: .13, stars: 5000, starMag: .9,
+  layout: (w, h) => portrait(w, h) ? { shadow: .405 * w, inc: 84.6, roll: 30, cy: 66 } : { shadow: Math.max(152, .245 * h), inc: 84.2, roll: 20, cy: 62 }
 }));
 E.variant('face', '真上', (g, sh) => new DiskScene(g, sh, {
   D: 80, rIn: 6, rFade: 18, rOut: 44, T0: 6, sigma: 1.42, tau: 3, expo: 2.4, doppler: 1, comp: .7, fine: .62, sT: .3, hue: 1.8, wind: 8.4, dim: 2.6, rate: 5.5, life: 110, age: 8, glowK: .10, stars: 0, starMag: .5,
