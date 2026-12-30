@@ -128,11 +128,7 @@ input[type=file] { display: none; }
 .collective-bg-none { background: #0a0a0a; }
 .collective-bg-blackhole { background: radial-gradient(circle at 58% 45%, rgba(255,224,150,0.95) 0, rgba(255,130,20,0.65) 24%, rgba(120,28,0,0.42) 48%, rgba(0,0,0,0.95) 78%); }
 .collective-bg-upload { background: rgba(255,255,255,0.035); }
-#collective-nasa-bg video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
-.collective-bg-nasa { background: #000; background-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 0, rgba(0,0,0,1) 27%, rgba(255,190,90,0.95) 31%, rgba(255,120,20,0.5) 44%, rgba(30,8,0,0.95) 72%); }
 .collective-bg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.collective-nasa-credit { position: absolute; right: 10px; bottom: 8px; z-index: 4; font: 9px 'Courier New', monospace; letter-spacing: 0.04em; color: rgba(255,255,255,0.28); pointer-events: none; opacity: 0; transition: opacity 0.25s; }
-.collective-nasa-credit.visible { opacity: 1; }
 
 #coll-back { position: fixed; top: 16px; left: 16px; z-index: 9999; font-size: 13px; font-family: 'Courier New', monospace; color: #fff; background: rgba(255,255,255,0.12); border: 0.5px solid rgba(255,255,255,0.4); border-radius: 8px; padding: 6px 14px; cursor: pointer; outline: none; letter-spacing: 0.04em; transition: background 0.15s; display: none; }
 #coll-back.visible { display: block; }
@@ -202,14 +198,12 @@ input[type=file] { display: none; }
     <div id="collective-bg-media" class="collective-bg-layer"></div>
     <div id="collective-blackhole-bg" class="collective-bg-layer"></div>
     <div id="collective-bh-bg" class="collective-bg-layer"></div>
-    <div id="collective-nasa-bg" class="collective-bg-layer"><video id="collective-nasa-video" loop muted playsinline preload="none" src="nasa-bh.mp4"></video></div>
     <canvas id="cvis"></canvas>
     <div class="coll-content">
       <div id="coll-total">0:00:00</div>
       <div id="coll-now">0</div>
     </div>
     <button id="collective-bg-select" class="collective-bg-select" type="button">select</button>
-    <div id="collective-nasa-credit" class="collective-nasa-credit">NASA / GSFC / J. Schnittman</div>
     <div id="collective-bg-backdrop" class="collective-bg-backdrop"></div>
     <div id="collective-bg-sheet" class="collective-bg-sheet" aria-hidden="true">
       <div class="collective-bg-title">background</div>
@@ -256,10 +250,6 @@ input[type=file] { display: none; }
         <button class="collective-bg-option" data-bg="bh-well" type="button">
           <span class="collective-bg-thumb"><img src="bh/thumb-well.jpg" alt="" loading="lazy"></span>
           <span class="collective-bg-label">well</span>
-        </button>
-        <button class="collective-bg-option" data-bg="nasa" type="button">
-          <span class="collective-bg-thumb collective-bg-nasa"></span>
-          <span class="collective-bg-label">nasa</span>
         </button>
         <button class="collective-bg-option" data-bg="upload" type="button">
           <span class="collective-bg-thumb collective-bg-upload">+</span>
@@ -396,9 +386,6 @@ const collectiveBgBackdrop = document.getElementById('collective-bg-backdrop');
 const collectiveBgSheet = document.getElementById('collective-bg-sheet');
 const collectiveBgUpload = document.getElementById('collective-bg-upload');
 const collectiveBgOptions = Array.from(document.querySelectorAll('.collective-bg-option'));
-const collectiveNasaBg = document.getElementById('collective-nasa-bg');
-const collectiveNasaVideo = document.getElementById('collective-nasa-video');
-const collectiveNasaCredit = document.getElementById('collective-nasa-credit');
 const GROMA_BG_KEY = 'groma_bg';
 const GROMA_BG_DATA_KEY = 'groma_bg_data';
 
@@ -407,6 +394,7 @@ function getStoredCollectiveBg() {
     const v = localStorage.getItem(GROMA_BG_KEY) || 'none';
     // black hole is temporarily hidden; fall back so a previously-saved value doesn't show it. Remove this line when restoring black hole.
     if (v === 'black-hole') return 'none';
+    if (v === 'nasa') return 'bh-edge'; // the NASA video was removed
     return v;
   } catch(e) { return 'none'; }
 }
@@ -469,19 +457,6 @@ function renderUploadedCollectiveBg(dataUrl) {
     media.alt = '';
   }
   collectiveBgMedia.appendChild(media);
-}
-
-function startCollectiveNasaBackground() {
-  if (!collectiveNasaBg) return;
-  collectiveNasaBg.classList.add('active');
-  if (collectiveNasaCredit) collectiveNasaCredit.classList.add('visible');
-  if (collectiveNasaVideo) { var p = collectiveNasaVideo.play(); if (p && p.catch) p.catch(function(){}); }
-}
-function stopCollectiveNasaBackground() {
-  if (!collectiveNasaBg) return;
-  collectiveNasaBg.classList.remove('active');
-  if (collectiveNasaCredit) collectiveNasaCredit.classList.remove('visible');
-  if (collectiveNasaVideo) { try { collectiveNasaVideo.pause(); } catch(e){} }
 }
 
 // Ray-traced black holes (bh/engine.js, bh/scenes.js). Loaded only when one is first shown.
@@ -547,7 +522,6 @@ function applyCollectiveBackground(bg, dataUrl) {
   if (bg === 'upload' && !dataUrl) bg = 'none';
   updateCollectiveBgOptions(bg);
   collectiveBgMedia.classList.toggle('active', bg === 'upload');
-  if (bg === 'nasa') { startCollectiveNasaBackground(); } else { stopCollectiveNasaBackground(); }
   if (bg.startsWith('bh-')) { startBhBackground(bg.slice(3)); } else { stopBhBackground(); }
 
   if (bg === 'upload') {
