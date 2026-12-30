@@ -130,6 +130,7 @@ input[type=file] { display: none; }
 .collective-bg-upload { background: rgba(255,255,255,0.035); }
 #collective-nasa-bg video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
 .collective-bg-nasa { background: #000; background-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,1) 0, rgba(0,0,0,1) 27%, rgba(255,190,90,0.95) 31%, rgba(255,120,20,0.5) 44%, rgba(30,8,0,0.95) 72%); }
+.collective-bg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .collective-nasa-credit { position: absolute; right: 10px; bottom: 8px; z-index: 4; font: 9px 'Courier New', monospace; letter-spacing: 0.04em; color: rgba(255,255,255,0.28); pointer-events: none; opacity: 0; transition: opacity 0.25s; }
 .collective-nasa-credit.visible { opacity: 1; }
 
@@ -200,6 +201,7 @@ input[type=file] { display: none; }
   <div id="collective" class="screen off-right">
     <div id="collective-bg-media" class="collective-bg-layer"></div>
     <div id="collective-blackhole-bg" class="collective-bg-layer"></div>
+    <div id="collective-bh-bg" class="collective-bg-layer"></div>
     <div id="collective-nasa-bg" class="collective-bg-layer"><video id="collective-nasa-video" loop muted playsinline preload="none" src="nasa-bh.mp4"></video></div>
     <canvas id="cvis"></canvas>
     <div class="coll-content">
@@ -223,6 +225,38 @@ input[type=file] { display: none; }
           <span class="collective-bg-label">black hole</span>
         </button>
         -->
+        <button class="collective-bg-option" data-bg="bh-edge" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-edge.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">edge-on</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-face" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-face.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">face-on</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-sky" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-sky.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">stars</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-spin" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-spin.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">spin</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-fall" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-fall.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">falling</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-press" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-press.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">press</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-wave" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-wave.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">waves</span>
+        </button>
+        <button class="collective-bg-option" data-bg="bh-well" type="button">
+          <span class="collective-bg-thumb"><img src="bh/thumb-well.jpg" alt="" loading="lazy"></span>
+          <span class="collective-bg-label">well</span>
+        </button>
         <button class="collective-bg-option" data-bg="nasa" type="button">
           <span class="collective-bg-thumb collective-bg-nasa"></span>
           <span class="collective-bg-label">nasa</span>
@@ -305,6 +339,10 @@ async function sessionEnd(durationSec) {
   } catch(e) { console.error('[groma] end_session error', e); }
 }
 
+// Black hole background state (used by updateCollective below and by the background selector)
+const collectiveBhBg = document.getElementById('collective-bh-bg');
+let bh = null, bhReady = null, bhWanted = null, bhJob = 0, bhActive = 0, bhResizeTimer = 0;
+
 async function fetchStats() {
   try {
     const data = await sbFetch('stats?id=eq.1');
@@ -317,6 +355,7 @@ async function fetchStats() {
 function updateCollective(totalSec, activeCount) {
   document.getElementById('coll-total').textContent = fmtColl(totalSec);
   document.getElementById('coll-now').textContent = activeCount;
+  setBhActive(activeCount);
 }
 
 setInterval(fetchStats, 10000);
@@ -337,6 +376,7 @@ function goTo(name) {
   } else {
     closeCollectiveBgSheet();
     stopCollectiveBlackHoleBackground();
+    stopBhBackground();
   }
 }
 function goBack() { goTo('main'); }
@@ -383,6 +423,8 @@ function openCollectiveBgSheet() {
   collectiveBgBackdrop.classList.add('visible');
   collectiveBgSheet.classList.add('visible');
   collectiveBgSheet.setAttribute('aria-hidden', 'false');
+  const selected = collectiveBgSheet.querySelector('.collective-bg-option.selected');
+  if (selected) selected.parentElement.scrollLeft = selected.offsetLeft - (selected.parentElement.clientWidth - selected.offsetWidth) / 2;
 }
 
 function closeCollectiveBgSheet() {
@@ -442,11 +484,71 @@ function stopCollectiveNasaBackground() {
   if (collectiveNasaVideo) { try { collectiveNasaVideo.pause(); } catch(e){} }
 }
 
+// Ray-traced black holes (bh/engine.js, bh/scenes.js). Loaded only when one is first shown.
+// data-bg is "bh-<id>"; ids are listed in GromaBlackHoles.list.
+function loadBhScript(src) {
+  return new Promise((ok, ng) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = ok;
+    s.onerror = () => { s.remove(); ng(new Error(src)); };
+    document.head.appendChild(s);
+  });
+}
+
+function loadBh() {
+  if (!bhReady) {
+    bhReady = loadBhScript('/bh/engine.js').then(() => loadBhScript('/bh/scenes.js')).then(() => {
+      bh = window.GromaBlackHoles.create(collectiveBhBg, { base: '/bh/' });
+      if (!bh) throw new Error('WebGL2 is not available');
+      bh.setActive(bhActive);
+    }).catch(e => { bhReady = null; throw e; });
+  }
+  return bhReady;
+}
+
+async function startBhBackground(id) {
+  if (!isCollectiveVisible()) return;
+  if (bhWanted === id) return;
+  bhWanted = id;
+  const job = ++bhJob;
+  collectiveBhBg.classList.remove('active');
+  try {
+    await loadBh();
+    if (job !== bhJob) return;
+    await bh.use(id);
+    if (job !== bhJob) return;
+    bh.resize();
+    bh.start();
+    collectiveBhBg.classList.add('active');
+  } catch(e) {
+    if (job === bhJob) bhWanted = null;
+    console.warn('[groma] black hole background failed', e);
+  }
+}
+
+function stopBhBackground() {
+  bhWanted = null;
+  bhJob++;
+  collectiveBhBg.classList.remove('active');
+  if (bh) bh.stop();
+}
+
+function setBhActive(n) {
+  bhActive = Number(n) || 0;
+  if (bh) bh.setActive(bhActive);
+}
+
+window.addEventListener('resize', () => {
+  clearTimeout(bhResizeTimer);
+  bhResizeTimer = setTimeout(() => { if (bhWanted && bh) bh.resize(); }, 180);
+}, { passive: true });
+
 function applyCollectiveBackground(bg, dataUrl) {
   if (bg === 'upload' && !dataUrl) bg = 'none';
   updateCollectiveBgOptions(bg);
   collectiveBgMedia.classList.toggle('active', bg === 'upload');
   if (bg === 'nasa') { startCollectiveNasaBackground(); } else { stopCollectiveNasaBackground(); }
+  if (bg.startsWith('bh-')) { startBhBackground(bg.slice(3)); } else { stopBhBackground(); }
 
   if (bg === 'upload') {
     stopCollectiveBlackHoleBackground();
@@ -808,6 +910,8 @@ class CP {
 const cparts = Array.from({length:150}, () => new CP());
 let cLastTs = null;
 function drawCollective(ts) {
+  // #cvis is invisible (opacity 0); don't spend time on it while a black hole is being drawn
+  if (bhWanted) { requestAnimationFrame(drawCollective); return; }
   cLastTs=ts;
   const dpr=window.devicePixelRatio||1;const w=cvisCanvas.width/dpr,h=cvisCanvas.height/dpr;
   cc.setTransform(dpr,0,0,dpr,0,0);
