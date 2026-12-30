@@ -28,7 +28,8 @@ body { background: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Helvet
 #main { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; }
 #home-bg, #home-bh-bg { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
 #home-bg { background: #fff; transition: background 0.35s; }
-#home-bg img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; display: block; }
+#home-bg img, #home-bg video { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; display: block; }
+.own-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; pointer-events: none; }
 /* taller than the screen so the hole sits around the button, which is above the middle */
 #home-bh-bg { top: -90px; opacity: 0; transition: opacity 0.6s; }
 #home-bh-bg.active { opacity: 1; }
@@ -85,6 +86,27 @@ canvas.vis { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0
 .home-adjust-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); font: 11px 'Courier New', monospace; letter-spacing: 0.06em; color: rgba(255,255,255,0.5); cursor: default; }
 .home-adjust-bar button { font: 13px 'Courier New', monospace; color: #fff; background: rgba(255,255,255,0.12); border: 0.5px solid rgba(255,255,255,0.35); border-radius: 8px; padding: 9px 16px; cursor: pointer; }
 #main .collective-bg-white { background: #fff; }
+.collective-bg-thumb canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+#collective canvas.own-thumb { position: static; }
+#collective.own .coll-content::before { content: ''; position: absolute; left: 50%; top: 50%; width: 420px; height: 260px; transform: translate(-50%, -50%); z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(0,0,0,0.34), rgba(0,0,0,0.24) 40%, rgba(0,0,0,0)); }
+#collective.own #coll-total { text-shadow: 0 0 18px rgba(0,0,0,0.75), 0 0 4px rgba(0,0,0,0.45); }
+#collective.own #coll-now { color: rgba(255,255,255,0.75); }
+#collective.own #collective-bg-select { color: rgba(255,255,255,0.8); text-shadow: 0 0 8px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.6); }
+#collective.own.own-dark .coll-content::before { background: radial-gradient(closest-side, rgba(255,255,255,0.4), rgba(255,255,255,0.28) 40%, rgba(255,255,255,0)); }
+#collective.own.own-dark #coll-total { color: #111; text-shadow: 0 0 18px rgba(255,255,255,0.9), 0 0 4px rgba(255,255,255,0.6); }
+#collective.own.own-dark #coll-now { color: rgba(0,0,0,0.65); }
+#collective.own.own-dark #collective-bg-select { color: rgba(0,0,0,0.65); text-shadow: 0 0 8px rgba(255,255,255,0.9); }
+#coll-back.own-dark { color: #111; background: rgba(255,255,255,0.45); border-color: rgba(0,0,0,0.35); }
+/* over your own picture on the button screen, keep the shade faint, and only when there is a time to read */
+#main.own #time-display::before { opacity: 0; }
+#main.own.ink-light.timed #time-display::before { opacity: 1; background: radial-gradient(closest-side, rgba(0,0,0,0.36), rgba(0,0,0,0.26) 40%, rgba(0,0,0,0)); }
+#main.own.ink-dark.timed #time-display::before { opacity: 1; }
+#own-code { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.92); display: none; flex-direction: column; gap: 14px; padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); color: rgba(255,255,255,0.6); font: 12px/1.7 'Courier New', monospace; }
+#own-code.visible { display: flex; }
+#own-code textarea { flex: 1; min-height: 80px; width: 100%; resize: none; background: rgba(255,255,255,0.06); color: #fff; border: 0.5px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 12px; font: 16px/1.4 'Courier New', monospace; outline: none; }
+.own-code-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.own-code-row button { font: 13px 'Courier New', monospace; color: #fff; background: rgba(255,255,255,0.12); border: 0.5px solid rgba(255,255,255,0.35); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+#own-code-use { background: rgba(255,255,255,0.9) !important; color: #111 !important; }
 
 /* settings */
 #settings-panel { position: absolute; bottom: 64px; right: 20px; max-height: calc(100% - 80px); overflow-y: auto; background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 8px 0; min-width: 200px; opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity 0.2s, transform 0.2s; z-index: 10; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
@@ -202,9 +224,9 @@ input[type=file] { display: none; }
       <div class="collective-bg-options" id="home-bg-options"></div>
     </div>
     <div id="home-adjust">
-      <div class="home-adjust-bar"><button id="home-adjust-cancel" type="button">cancel</button><span>drag / pinch</span><button id="home-adjust-done" type="button">done</button></div>
+      <div class="home-adjust-bar"><button id="home-adjust-cancel" type="button">cancel</button><span id="home-adjust-hint">drag / pinch</span><button id="home-adjust-ink" type="button">text: auto</button><button id="home-adjust-done" type="button">done</button></div>
     </div>
-    <input type="file" id="home-bg-upload" accept="image/*">
+    <input type="file" id="home-bg-upload" accept="image/*,video/*">
   </div>
 
   <div id="sound-screen" class="screen off-right">
@@ -252,6 +274,18 @@ input[type=file] { display: none; }
           <span class="collective-bg-thumb collective-bg-none"></span>
           <span class="collective-bg-label">none</span>
         </button>
+        <button class="collective-bg-option" data-bg="upload" type="button" hidden>
+          <span class="collective-bg-thumb"></span>
+          <span class="collective-bg-label">yours</span>
+        </button>
+        <button class="collective-bg-option" data-bg="add" type="button">
+          <span class="collective-bg-thumb collective-bg-upload">+</span>
+          <span class="collective-bg-label">photo/video</span>
+        </button>
+        <button class="collective-bg-option" data-bg="code" type="button">
+          <span class="collective-bg-thumb collective-bg-upload">&lt;/&gt;</span>
+          <span class="collective-bg-label">AI code</span>
+        </button>
         <!-- BLACK HOLE temporarily hidden until refined shader is ready. To restore: uncomment this block. Shader code, bg layer, and CSS are all kept intact below. -->
         <!--
         <button class="collective-bg-option" data-bg="black-hole" type="button">
@@ -295,16 +329,22 @@ input[type=file] { display: none; }
           <span class="collective-bg-thumb"><img src="bh/thumb-well.jpg" alt="" loading="lazy"></span>
           <span class="collective-bg-label">well</span>
         </button>
-        <button class="collective-bg-option" data-bg="upload" type="button">
-          <span class="collective-bg-thumb collective-bg-upload">+</span>
-          <span class="collective-bg-label">upload</span>
-        </button>
       </div>
     </div>
     <input type="file" id="collective-bg-upload" accept="image/*,video/*">
   </div>
 </div>
 <button id="coll-back">‹ back</button>
+<div id="own-code">
+  <div>AIに作ってもらった背景（HTML）を、ここに貼ってください。</div>
+  <textarea id="own-code-text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="<!DOCTYPE html> ..."></textarea>
+  <div class="own-code-row">
+    <button id="own-code-prompt" type="button">AIへの頼み方をコピー</button>
+    <button id="own-code-pick" type="button">ファイルから</button>
+  </div>
+  <div class="own-code-row"><button id="own-code-cancel" type="button">cancel</button><button id="own-code-use" type="button">use</button></div>
+  <input type="file" id="own-code-file" accept=".html,.htm,text/html">
+</div>
 
 <script>
 // ==========================================
@@ -418,14 +458,165 @@ function goTo(name) {
     closeCollectiveBgSheet();
     stopCollectiveBlackHoleBackground();
     stopBhBackground();
+    ownHide(collOwn, collectiveBgMedia);
   }
-  if (name === 'main') applyHomeBg(); else hideBh(homeBhBg);
+  if (name === 'main') applyHomeBg(); else { hideBh(homeBhBg); ownHide(homeOwn, homeBgLayer); }
 }
 function goBack() { goTo('main'); }
 document.getElementById('sound-link').addEventListener('click', () => { closeSettings(); goTo('sound'); });
 document.getElementById('sound-back').addEventListener('click', goBack);
 document.getElementById('collective-link').addEventListener('click', () => { goTo('collective'); fetchStats(); });
 collBack.addEventListener('click', goBack);
+
+// ==========================================
+// YOUR OWN BACKGROUNDS (both screens)
+// A photo, a video, or a page made with an AI. Kept in this browser (IndexedDB), never sent.
+// ==========================================
+function ownDb(mode, run) {
+  return new Promise((ok, ng) => {
+    const open = indexedDB.open('groma', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('files');
+    open.onerror = () => ng(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('files', mode), req = run(tx.objectStore('files'));
+      tx.oncomplete = () => { open.result.close(); ok(req.result); };
+      tx.onerror = tx.onabort = () => { open.result.close(); ng(tx.error); };
+    };
+  });
+}
+async function ownSave(key, blob) {
+  try {
+    await ownDb('readwrite', st => st.put(blob, key));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch(e) { console.warn('[groma] background could not be saved', e); alert('端末に保存できませんでした（空きが足りないなど）。groma を閉じると元の背景に戻ります'); }
+}
+const ownRead = key => ownDb('readonly', st => st.get(key)).then(b => b ? ownLoad(b) : null);
+
+const OWN_EXT = { mov: 'video/quicktime', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', html: 'text/html', htm: 'text/html' };
+function ownType(file) { return file.type || OWN_EXT[(file.name || '').split('.').pop().toLowerCase()] || ''; }
+
+// what comes back: { kind, blob, url, el, w, h } (el, w and h are missing for a page)
+async function ownLoad(blob) {
+  const kind = blob.type.startsWith('video/') ? 'video' : blob.type.includes('html') ? 'html' : 'image';
+  if (kind === 'html') return { kind, blob, html: await blob.text() };
+  const url = URL.createObjectURL(blob);
+  try {
+    if (kind === 'image') { const el = new Image(); el.alt = ''; el.src = url; await el.decode(); return { kind, blob, url, el, w: el.naturalWidth || 1000, h: el.naturalHeight || 1000 }; }
+    const el = document.createElement('video');
+    el.muted = el.loop = el.autoplay = el.playsInline = true; el.preload = 'auto';
+    for (const a of ['muted', 'loop', 'playsinline']) el.setAttribute(a, '');
+    await new Promise((ok, ng) => { el.onloadeddata = ok; el.onerror = () => ng(el.error || new Error('video')); setTimeout(() => el.readyState > 0 ? ok() : ng(new Error('video timeout')), 12000); el.src = url; el.play().catch(() => {}); });
+    if (!el.videoWidth) throw new Error('this browser cannot show the picture of this video');
+    return { kind, blob, url, el, w: el.videoWidth, h: el.videoHeight };
+  } catch(e) { URL.revokeObjectURL(url); throw e; }
+}
+// photos: up to 2560px on the long side. Kept as they are: video, pages, and pictures that may move or have no fixed size
+async function ownFromFile(file) {
+  const type = ownType(file), raw = file.slice(0, file.size, type);
+  if (!/^image\//.test(type) || /gif|webp|apng|svg/.test(type)) return ownLoad(raw);
+  const m = await ownLoad(raw), k = Math.min(1, 2560 / Math.max(m.w, m.h)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(m.w * k)); c.height = Math.max(1, Math.round(m.h * k));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(m.el, 0, 0, c.width, c.height);
+  ownDrop(m);
+  return ownLoad(await new Promise((ok, ng) => c.toBlob(b => b ? ok(b) : ng(new Error('toBlob')), 'image/jpeg', 0.9)));
+}
+function ownDrop(m) { if (!m) return; if (m.kind === 'video') m.el.pause(); if (m.url) URL.revokeObjectURL(m.url); }
+
+// A page runs in a sandbox: it can't touch groma's records, open windows or leave its frame.
+// It is told how many people are pressing: window.addEventListener('message', e => e.data.people)
+function ownFrame(m, onTone) {
+  const f = document.createElement('iframe');
+  f.className = 'own-frame'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.setAttribute('sandbox', 'allow-scripts'); f.referrerPolicy = 'no-referrer';
+  const probe = '<script>addEventListener("load",function(){setTimeout(function(){var c="";[document.body,document.documentElement].forEach(function(e){if(c||!e)return;var s=getComputedStyle(e),i=(s.backgroundImage.match(/rgba?\\([^)]*\\)/)||[])[0];if(i)c=i;else if(!/^(transparent|rgba\\(.*, 0\\))$/.test(s.backgroundColor))c=s.backgroundColor});parent.postMessage({gromaTone:c||"rgb(255,255,255)"},"*")},50)})<\/script>';
+  f.addEventListener('load', () => { f.dataset.ready = '1'; ownTell(m); });
+  m.frame = f; m.onTone = onTone; f.srcdoc = m.html + probe;
+  return f;
+}
+window.addEventListener('message', e => {
+  for (const m of [homeOwn, collOwn]) if (m && m.frame && e.source === m.frame.contentWindow && e.data && typeof e.data.gromaTone === 'string') {
+    const c = (e.data.gromaTone.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+    m.tone = Math.pow((c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255, 2.2) > 0.24 ? 'dark' : 'light'; if (m.onTone) m.onTone();
+  }
+});
+// dark or light text over the middle of a picture that covers the screen
+const ownToneCanvas = document.createElement('canvas'); ownToneCanvas.width = ownToneCanvas.height = 16;
+function inkColl() {
+  const m = collOwn, on = !!m && collectiveScreen.classList.contains('own'); let dark = false;
+  if (on && m.kind === 'html') dark = (m.tone || 'dark') === 'dark';
+  else if (on) {
+    const W = collectiveScreen.offsetWidth, H = collectiveScreen.offsetHeight, k = Math.max(W / m.w, H / m.h), g = ownToneCanvas.getContext('2d', { willReadFrequently: true });
+    g.drawImage(m.el, m.w / 2 - 130 / k, m.h / 2 - 60 / k, 260 / k, 160 / k, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data; let l = 0;
+    for (let i = 0; i < d.length; i += 4) l += Math.pow((d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, 2.2);
+    dark = l / 256 > (collectiveScreen.classList.contains('own-dark') ? 0.19 : 0.29);
+  }
+  collectiveScreen.classList.toggle('own-dark', dark); collBack.classList.toggle('own-dark', dark);
+}
+setInterval(() => { if (collOwn && collOwn.kind === 'video' && !collOwn.el.paused) inkColl(); }, 3000);
+function ownTell(m) { if (m && m.frame && m.frame.dataset.ready) m.frame.contentWindow.postMessage({ groma: true, people: m === homeOwn && holding ? Math.max(bhActive, 1) : bhActive, holding: m === homeOwn && holding }, '*'); }
+
+function ownShow(m, layer, onTone) {
+  if (m.kind === 'html') { if (!m.frame || m.frame.parentNode !== layer) layer.replaceChildren(ownFrame(m, onTone)); return; }
+  if (m.el.parentNode !== layer) layer.replaceChildren(m.el);
+  if (m.kind === 'video') m.el.play().catch(() => {});
+}
+function ownHide(m, layer) { if (m && m.kind === 'video') m.el.pause(); if (m) m.frame = null; layer.replaceChildren(); }
+function ownThumb(m, box) {
+  box.textContent = ''; if (!m) return; if (m.kind === 'html') { box.textContent = '</>'; return; }
+  const c = document.createElement('canvas'), k = Math.max(144 / m.w, 144 / m.h); c.className = 'own-thumb'; c.width = c.height = 144;
+  try { c.getContext('2d').drawImage(m.el, (144 - m.w * k) / 2, (144 - m.h * k) / 2, m.w * k, m.h * k); } catch(e) {}
+  box.appendChild(c);
+}
+
+// If a page froze groma the last two times, don't start it again: otherwise the app could never be opened.
+const HTML_TRY = 'groma_html_try';
+let htmlChecked = false;
+function ownSafe(m) {
+  if (m.kind !== 'html' || htmlChecked) return true;
+  htmlChecked = true;
+  try {
+    const n = Number(localStorage.getItem(HTML_TRY) || 0); if (n >= 2) { localStorage.removeItem(HTML_TRY); return false; }
+    localStorage.setItem(HTML_TRY, String(n + 1)); const clear = () => localStorage.removeItem(HTML_TRY); setTimeout(clear, 3000); window.addEventListener('pagehide', clear);
+  } catch(e) {}
+  return true;
+}
+const OWN_STUCK = 'AIで作った背景が重くて動かせなかったため、元の背景に戻しました';
+
+// --- paste a page ---
+const ownCode = document.getElementById('own-code'), ownCodeText = document.getElementById('own-code-text'), ownCodeFile = document.getElementById('own-code-file');
+const OWN_PROMPT = `アプリの全画面背景になるアニメーションを作ってください。
+
+作りたいもの：（ここに書く）
+
+条件：
+- 1つのHTMLファイルだけで動くこと。CSSとJavaScriptも中に入れる
+- スマホの縦長とPCの横長の両方で、画面いっぱいに表示する。サイズが変わったら合わせる
+- bodyの背景色を必ず指定する
+- 触る操作、文字、音、localStorageは使わない
+- 画面の中央には時間やボタンが重なるので、中央は見やすく空けておく
+- スマホで長く動かしても重くならないよう、requestAnimationFrameで軽く作る
+- 使わなくてもよい機能：window.addEventListener('message', e => { if (e.data.groma) { e.data.people は今押している人数、e.data.holding は自分が押しているか } }) で、押したときに絵を反応させられる
+
+完成したHTMLの全文を、省略せずに出してください。`;
+let ownCodeDone = null;
+function openOwnCode(done) { ownCodeDone = done; ownCodeText.value = ''; ownCode.classList.add('visible'); }
+function closeOwnCode() { ownCode.classList.remove('visible'); ownCodeText.blur(); ownCodeDone = null; }
+function ownCodeUse(text) {
+  const fenced = text.match(/```[a-z]*\s*\n([\s\S]*?)```/i); if (fenced && /</.test(fenced[1])) text = fenced[1];
+  if (!/<[a-z!][\s\S]*>/i.test(text)) { alert('HTML が見つかりませんでした。AIに「1つのHTMLファイルで」と頼んで、出てきた全文を貼ってください'); return; }
+  const done = ownCodeDone; closeOwnCode(); // window.Blob: plain Blob is the color blob in VISUAL below
+  if (done) done(new window.Blob([text.trim()], { type: 'text/html' }));
+}
+document.getElementById('own-code-cancel').addEventListener('click', closeOwnCode);
+document.getElementById('own-code-use').addEventListener('click', () => ownCodeUse(ownCodeText.value));
+document.getElementById('own-code-pick').addEventListener('click', () => { ownCodeFile.value = ''; ownCodeFile.click(); });
+ownCodeFile.addEventListener('change', async () => { const f = ownCodeFile.files && ownCodeFile.files[0]; if (f) { const t = await f.text(); ownCodeFile.value = ''; ownCodeUse(t); } });
+document.getElementById('own-code-prompt').addEventListener('click', async e => {
+  const b = e.currentTarget, was = b.textContent;
+  try { await navigator.clipboard.writeText(OWN_PROMPT); b.textContent = 'コピーしました'; setTimeout(() => { b.textContent = was; }, 1600); } catch(err) { ownCodeText.value = OWN_PROMPT; ownCodeText.select(); }
+});
+
+let homeOwn = null, collOwn = null;
 
 // ==========================================
 // COLLECTIVE BACKGROUND SELECTOR
@@ -443,10 +634,10 @@ const GROMA_BG_DATA_KEY = 'groma_bg_data';
 
 function getStoredCollectiveBg() {
   try {
-    const v = localStorage.getItem(GROMA_BG_KEY) || 'none';
+    const v = localStorage.getItem(GROMA_BG_KEY) || 'bh-spin';
     // black hole is temporarily hidden; fall back so a previously-saved value doesn't show it. Remove this line when restoring black hole.
     if (v === 'black-hole') return 'none';
-    if (v === 'nasa') return 'bh-tilt'; // the NASA video was removed
+    if (v === 'nasa') return 'bh-spin'; // the NASA video was removed
     return v;
   } catch(e) { return 'none'; }
 }
@@ -490,25 +681,6 @@ function startCollectiveBlackHoleBackground() {
   window.gromaCollectiveBlackHoleWanted = true;
   collectiveBlackHoleBg.classList.add('active');
   if (window.gromaCollectiveBlackHole) window.gromaCollectiveBlackHole.start();
-}
-
-function renderUploadedCollectiveBg(dataUrl) {
-  collectiveBgMedia.innerHTML = '';
-  if (!dataUrl) return;
-  const isVideo = dataUrl.indexOf('data:video') === 0;
-  const media = document.createElement(isVideo ? 'video' : 'img');
-  media.src = dataUrl;
-  if (isVideo) {
-    media.autoplay = true;
-    media.loop = true;
-    media.muted = true;
-    media.playsInline = true;
-    media.setAttribute('playsinline', '');
-    media.addEventListener('loadeddata', () => media.play().catch(() => {}), { once: true });
-  } else {
-    media.alt = '';
-  }
-  collectiveBgMedia.appendChild(media);
 }
 
 // Ray-traced black holes (bh/engine.js, bh/scenes.js). Loaded only when one is first shown.
@@ -575,6 +747,7 @@ function setBhActive(n) {
   bhActive = Number(n) || 0;
   // on the button screen your own press reaches the hole at once
   if (bh) bh.setActive(bhLayer === homeBhBg && holding ? Math.max(bhActive, 1) : bhActive);
+  ownTell(homeOwn); ownTell(collOwn);
 }
 
 window.addEventListener('resize', () => {
@@ -582,37 +755,37 @@ window.addEventListener('resize', () => {
   bhResizeTimer = setTimeout(() => { if (bhWanted && bh) bh.resize(); }, 180);
 }, { passive: true });
 
-function applyCollectiveBackground(bg, dataUrl) {
-  if (bg === 'upload' && !dataUrl) bg = 'none';
+function applyCollectiveBackground(bg) {
   updateCollectiveBgOptions(bg);
-  collectiveBgMedia.classList.toggle('active', bg === 'upload');
+  const own = bg === 'upload' && collOwn && isCollectiveVisible();
+  if (own && !ownSafe(collOwn)) { saveCollectiveBackground('none'); alert(OWN_STUCK); return applyCollectiveBackground('none'); }
+  collectiveScreen.classList.toggle('own', !!own);
+  collectiveBgMedia.classList.toggle('active', !!own);
+  if (own) ownShow(collOwn, collectiveBgMedia, inkColl); else ownHide(collOwn, collectiveBgMedia);
+  inkColl();
   if (bg.startsWith('bh-')) { startBhBackground(bg.slice(3)); } else { stopBhBackground(); }
-
-  if (bg === 'upload') {
-    stopCollectiveBlackHoleBackground();
-    renderUploadedCollectiveBg(dataUrl);
-  } else {
-    collectiveBgMedia.innerHTML = '';
-    if (bg === 'black-hole') {
-      startCollectiveBlackHoleBackground();
-    } else {
-      stopCollectiveBlackHoleBackground();
-    }
-  }
+  if (bg === 'black-hole') { startCollectiveBlackHoleBackground(); } else { stopCollectiveBlackHoleBackground(); }
 }
 
-function saveCollectiveBackground(bg, dataUrl) {
-  try {
-    localStorage.setItem(GROMA_BG_KEY, bg);
-    if (typeof dataUrl === 'string') localStorage.setItem(GROMA_BG_DATA_KEY, dataUrl);
-  } catch(e) {
-    console.warn('[groma] background could not be persisted', e);
-  }
+function saveCollectiveBackground(bg) {
+  try { localStorage.setItem(GROMA_BG_KEY, bg); } catch(e) { console.warn('[groma] background could not be persisted', e); }
+}
+
+function setCollOwn(m) {
+  if (collOwn && collOwn !== m) { ownHide(collOwn, collectiveBgMedia); ownDrop(collOwn); }
+  collOwn = m;
+  const o = collectiveBgSheet.querySelector('[data-bg="upload"]'); o.hidden = !m; ownThumb(m, o.firstElementChild);
+}
+async function useCollOwn(make) {
+  closeCollectiveBgSheet();
+  let m; try { m = await make(); } catch(e) { console.warn('[groma] background could not be read', e); alert('このファイルは読み込めませんでした。別の形式（写真ならJPEG、動画ならMP4）で試してください'); return; }
+  htmlChecked = true; setCollOwn(m); saveCollectiveBackground('upload');
+  applyCollectiveBackground('upload'); await ownSave('coll-own', m.blob);
 }
 
 function restoreCollectiveBackground() {
   const bg = getStoredCollectiveBg();
-  applyCollectiveBackground(bg, getStoredCollectiveBgData());
+  applyCollectiveBackground(bg);
 }
 
 collectiveBgSelect.addEventListener('click', openCollectiveBgSheet);
@@ -620,32 +793,30 @@ collectiveBgBackdrop.addEventListener('click', closeCollectiveBgSheet);
 collectiveBgOptions.forEach(option => {
   option.addEventListener('click', () => {
     const bg = option.dataset.bg;
-    if (bg === 'upload') {
-      collectiveBgUpload.value = '';
-      collectiveBgUpload.click();
-      return;
-    }
+    if (bg === 'add') { collectiveBgUpload.value = ''; collectiveBgUpload.click(); return; }
+    if (bg === 'code') { closeCollectiveBgSheet(); openOwnCode(blob => useCollOwn(() => ownLoad(blob))); return; }
     saveCollectiveBackground(bg);
-    applyCollectiveBackground(bg, getStoredCollectiveBgData());
+    applyCollectiveBackground(bg);
     closeCollectiveBgSheet();
   });
 });
 collectiveBgUpload.addEventListener('change', () => {
   const file = collectiveBgUpload.files && collectiveBgUpload.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.addEventListener('load', () => {
-    const dataUrl = String(reader.result || '');
-    saveCollectiveBackground('upload', dataUrl);
-    applyCollectiveBackground('upload', dataUrl);
-    closeCollectiveBgSheet();
-  });
-  reader.readAsDataURL(file);
+  if (file) useCollOwn(() => ownFromFile(file));
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeCollectiveBgSheet(); closeHomeBgSheet(); }
 });
 restoreCollectiveBackground();
+(async () => {
+  try {
+    let m = await ownRead('coll-own');
+    const old = getStoredCollectiveBgData(); // earlier versions kept it in localStorage
+    if (!m && old) { m = await ownLoad(await (await fetch(old)).blob()); await ownSave('coll-own', m.blob); }
+    if (old && m) localStorage.removeItem(GROMA_BG_DATA_KEY);
+    if (m && !collOwn) { setCollOwn(m); if (isCollectiveVisible()) restoreCollectiveBackground(); }
+  } catch(e) { console.warn('[groma] saved background could not be read', e); }
+})();
 
 // ==========================================
 // SETTINGS
@@ -895,68 +1066,41 @@ const homeBgBackdrop = document.getElementById('home-bg-backdrop');
 const homeBgOptions = document.getElementById('home-bg-options');
 const homeBgUpload = document.getElementById('home-bg-upload');
 const homeAdjust = document.getElementById('home-adjust');
-let homePhoto = null, homePhotoUrl = '', homePos = { x: 0.5, y: 0.5, z: 1 }; // x, y: point of the photo at the middle of the screen; z: zoom
-
-// the photo is too large for localStorage, so it goes to IndexedDB
-function homeDb(mode, run) {
-  return new Promise((ok, ng) => {
-    const open = indexedDB.open('groma', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('files');
-    open.onerror = () => ng(open.error);
-    open.onsuccess = () => {
-      const tx = open.result.transaction('files', mode), req = run(tx.objectStore('files'));
-      tx.oncomplete = () => { open.result.close(); ok(req.result); };
-      tx.onerror = tx.onabort = () => { open.result.close(); ng(tx.error); };
-    };
-  });
-}
+let homePos = { x: 0.5, y: 0.5, z: 1, ink: 'auto' }; // x, y: point of the picture at the middle of the screen; z: zoom; ink: auto, dark or light
 function saveHome(key, value) { try { localStorage.setItem(key, value); } catch(e) {} }
 
-function loadHomeImage(blob) {
-  const url = URL.createObjectURL(blob), img = new Image();
-  img.src = url; img.alt = '';
-  return img.decode().then(() => ({ img, url }), e => { URL.revokeObjectURL(url); throw e; });
-}
-function setHomePhoto(p) {
-  if (homePhotoUrl && homePhotoUrl !== p.url) URL.revokeObjectURL(homePhotoUrl);
-  homePhoto = p.img; homePhotoUrl = p.url;
-  renderHomeOptions();
-}
-// camera photos are far larger than any screen; keep up to 2560px on the long side
-async function shrinkHomePhoto(file) {
-  const p = await loadHomeImage(file), w = p.img.naturalWidth, h = p.img.naturalHeight, k = Math.min(1, 2560 / Math.max(w, h));
-  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(p.img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(p.url);
-  return new Promise((ok, ng) => c.toBlob(b => b ? ok(b) : ng(new Error('toBlob')), 'image/jpeg', 0.9));
-}
-
 function homeFit() {
-  const W = mainScreen.offsetWidth, H = mainScreen.offsetHeight, iw = homePhoto.naturalWidth, ih = homePhoto.naturalHeight;
+  const W = mainScreen.offsetWidth, H = mainScreen.offsetHeight, iw = homeOwn.w, ih = homeOwn.h;
   const s = Math.max(W / iw, H / ih) * homePos.z, hx = W / 2 / (iw * s), hy = H / 2 / (ih * s);
   homePos.x = Math.min(Math.max(homePos.x, hx), 1 - hx); homePos.y = Math.min(Math.max(homePos.y, hy), 1 - hy);
   return { s, x: W / 2 - homePos.x * iw * s, y: H / 2 - homePos.y * ih * s };
 }
 function placeHomePhoto() {
-  if (!homePhoto) return;
-  const f = homeFit();
-  homePhoto.style.transform = 'translate(' + f.x + 'px,' + f.y + 'px) scale(' + f.s + ')';
+  if (!homeOwn || !homeOwn.el) return;
+  const f = homeFit(), st = homeOwn.el.style;
+  st.width = homeOwn.w + 'px'; st.height = homeOwn.h + 'px';
+  st.transform = 'translate(' + f.x + 'px,' + f.y + 'px) scale(' + f.s + ')';
 }
 
 // dark or light ink, from the part of the photo behind each thing
 const homeInkCanvas = document.createElement('canvas'); homeInkCanvas.width = homeInkCanvas.height = 16;
-function homeTone(x, y, w, h) {
+function homeTone(what, x, y, w, h) {
   const f = homeFit(), g = homeInkCanvas.getContext('2d', { willReadFrequently: true });
-  g.drawImage(homePhoto, (x - f.x) / f.s, (y - f.y) / f.s, w / f.s, h / f.s, 0, 0, 16, 16);
+  g.drawImage(homeOwn.el, (x - f.x) / f.s, (y - f.y) / f.s, w / f.s, h / f.s, 0, 0, 16, 16);
   const d = g.getImageData(0, 0, 16, 16).data; let l = 0;
   for (let i = 0; i < d.length; i += 4) l += Math.pow((d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, 2.2);
-  return l / 256 > 0.24 ? 'dark' : 'light';
+  const has = c => mainScreen.classList.contains(what + c); // don't flicker while a video hovers around the limit
+  return l / 256 > (has('-dark') ? 0.19 : has('-light') ? 0.29 : 0.24) ? 'dark' : 'light';
 }
 function inkHome() {
+  mainScreen.classList.toggle('own', homeBg === 'photo');
+  mainScreen.classList.toggle('timed', holding || totalSec > 0);
   let ink = null, link = null, dot = null;
-  if (homeBg === 'photo' && homePhoto) {
+  if (homeBg === 'photo' && homeOwn) {
     const W = mainScreen.offsetWidth, H = mainScreen.offsetHeight;
-    ink = homeTone(W / 2 - 80, H / 2 - 110, 160, 230); link = homeTone(0, H - 60, 60, 60); dot = homeTone(W - 60, H - 60, 60, 60);
+    if (homePos.ink === 'dark' || homePos.ink === 'light') ink = link = dot = homePos.ink;
+    else if (homeOwn.kind === 'html') ink = link = dot = homeOwn.tone || 'dark';
+    else { ink = homeTone('ink', W / 2 - 80, H / 2 - 110, 160, 230); link = homeTone('link', 0, H - 60, 60, 60); dot = homeTone('dot', W - 60, H - 60, 60, 60); }
   } else if (homeBg !== 'white') { ink = link = dot = 'light'; }
   // while holding, enjoy covers the screen with pale colors and endure with dark ones
   if (ink && holding && currentMode !== 'nothing') ink = link = dot = currentMode === 'endure' ? 'light' : 'dark';
@@ -965,13 +1109,15 @@ function inkHome() {
 
 function applyHomeBg() {
   if (mainScreen.classList.contains('off-right')) return;
-  const photo = homeBg === 'photo' && homePhoto;
+  const own = homeBg === 'photo' && homeOwn;
+  if (own && !ownSafe(homeOwn)) { alert(OWN_STUCK); return chooseHomeBg('white'); }
   homeBgLayer.style.background = homeBg === 'white' ? '#fff' : '#0a0a0a';
-  if (photo) { if (homePhoto.parentNode !== homeBgLayer) homeBgLayer.replaceChildren(homePhoto); placeHomePhoto(); } else homeBgLayer.replaceChildren();
+  if (own) { ownShow(homeOwn, homeBgLayer, inkHome); placeHomePhoto(); } else ownHide(homeOwn, homeBgLayer);
   if (homeBg.startsWith('bh-')) showBh(homeBhBg, homeBg.slice(3)); else hideBh(homeBhBg);
   homeBgOptions.querySelectorAll('.collective-bg-option').forEach(o => o.classList.toggle('selected', o.dataset.homeBg === homeBg));
   inkHome();
 }
+setInterval(() => { if (homeBg === 'photo' && homeOwn && homeOwn.kind === 'video' && !homeOwn.el.paused) inkHome(); }, 3000);
 function chooseHomeBg(id) { homeBg = id; saveHome(HOME_BG_KEY, id); applyHomeBg(); }
 
 function renderHomeOptions() {
@@ -981,8 +1127,8 @@ function renderHomeOptions() {
     return b;
   };
   const list = [make('white', 'collective-bg-white', 'white'), make('black', 'collective-bg-none', 'black')];
-  if (homePhoto) { const b = make('photo', '', 'photo'), i = new Image(); i.src = homePhotoUrl; i.alt = ''; b.firstChild.appendChild(i); list.push(b); }
-  const up = make('upload', 'collective-bg-upload', homePhoto ? 'new photo' : 'photo'); up.firstChild.textContent = '+'; list.push(up);
+  if (homeOwn) { const b = make('photo', '', 'yours'); ownThumb(homeOwn, b.firstChild); list.push(b); }
+  for (const [id, sign, label] of [['upload', '+', 'photo/video'], ['code', '</>', 'AI code']]) { const b = make(id, 'collective-bg-upload', label); b.firstChild.textContent = sign; list.push(b); }
   collectiveBgOptions.filter(o => o.dataset.bg.startsWith('bh-')).forEach(o => { const b = o.cloneNode(true); b.classList.remove('selected'); b.dataset.homeBg = b.dataset.bg; delete b.dataset.bg; list.push(b); });
   homeBgOptions.replaceChildren(...list);
   list.forEach(o => o.classList.toggle('selected', o.dataset.homeBg === homeBg));
@@ -1000,56 +1146,57 @@ homeBgOptions.addEventListener('click', e => {
   const id = o.dataset.homeBg;
   if (id === 'upload') { homeBgUpload.value = ''; homeBgUpload.click(); return; }
   closeHomeBgSheet();
-  if (id === 'photo') openHomeAdjust(); else chooseHomeBg(id);
+  if (id === 'code') openOwnCode(blob => addHomeOwn(() => ownLoad(blob)));
+  else if (id === 'photo') openHomeAdjust(); else chooseHomeBg(id);
 });
 
 // --- photo: move and zoom, then done ---
 let homeUndo = null;
+const homeInkBtn = document.getElementById('home-adjust-ink');
 function openHomeAdjust() {
-  homeUndo = homeUndo || { bg: homeBg, pos: { ...homePos }, photo: null, blob: null }; // blob: a new photo that isn't saved yet
-  homeBg = 'photo'; applyHomeBg(); homeAdjust.classList.add('visible');
+  homeUndo = homeUndo || { bg: homeBg, pos: { ...homePos }, own: homeOwn }; // own changes only when something new was added
+  homeBg = 'photo'; htmlChecked = true; applyHomeBg();
+  homeInkBtn.textContent = 'text: ' + homePos.ink;
+  document.getElementById('home-adjust-hint').textContent = homeOwn.kind === 'html' ? '' : 'drag / pinch';
+  homeAdjust.classList.add('visible');
 }
-homeBgUpload.addEventListener('change', async () => {
-  const file = homeBgUpload.files && homeBgUpload.files[0]; if (!file) return;
+async function addHomeOwn(make) {
   closeHomeBgSheet();
-  try {
-    const blob = await shrinkHomePhoto(file), p = await loadHomeImage(blob), before = homePhoto ? { img: homePhoto, url: homePhotoUrl } : null, pos = { ...homePos };
-    homePhoto = p.img; homePhotoUrl = p.url; homeUndo = { bg: homeBg, pos, photo: before, blob };
-    homePos = { x: 0.5, y: 0.5, z: 1 };
-    openHomeAdjust();
-  } catch(e) { console.warn('[groma] photo could not be read', e); alert('この写真は読み込めませんでした'); }
-});
+  let m; try { m = await make(); } catch(e) { console.warn('[groma] background could not be read', e); alert('このファイルは読み込めませんでした。別の形式（写真ならJPEG、動画ならMP4）で試してください'); return; }
+  homeUndo = { bg: homeBg, pos: { ...homePos }, own: homeOwn };
+  ownHide(homeOwn, homeBgLayer); homeOwn = m; homePos = { x: 0.5, y: 0.5, z: 1, ink: 'auto' };
+  openHomeAdjust();
+}
+homeBgUpload.addEventListener('change', () => { const file = homeBgUpload.files && homeBgUpload.files[0]; if (file) addHomeOwn(() => ownFromFile(file)); });
+homeInkBtn.addEventListener('click', () => { homePos.ink = { auto: 'light', light: 'dark', dark: 'auto' }[homePos.ink] || 'auto'; homeInkBtn.textContent = 'text: ' + homePos.ink; inkHome(); });
 document.getElementById('home-adjust-done').addEventListener('click', async () => {
   const u = homeUndo; homeUndo = null; homeAdjust.classList.remove('visible');
-  if (u && u.blob) {
-    if (u.photo) URL.revokeObjectURL(u.photo.url);
-    try { await homeDb('readwrite', st => st.put(u.blob, 'home-photo')); } catch(e) { console.warn('[groma] photo could not be saved', e); alert('写真を保存できませんでした。閉じると元の背景に戻ります'); }
-  }
   saveHome(HOME_POS_KEY, JSON.stringify(homePos));
   renderHomeOptions(); chooseHomeBg('photo');
+  if (u && u.own !== homeOwn) { ownDrop(u.own); await ownSave('home-photo', homeOwn.blob); }
 });
 document.getElementById('home-adjust-cancel').addEventListener('click', () => {
   const u = homeUndo; homeUndo = null; homeAdjust.classList.remove('visible'); if (!u) return;
-  if (u.blob) { URL.revokeObjectURL(homePhotoUrl); homePhoto = u.photo ? u.photo.img : null; homePhotoUrl = u.photo ? u.photo.url : ''; }
+  if (u.own !== homeOwn) { ownHide(homeOwn, homeBgLayer); ownDrop(homeOwn); homeOwn = u.own; }
   homePos = u.pos; homeBg = u.bg; applyHomeBg();
 });
 const homeFingers = new Map();
 function homeZoom(z, x, y) { // keep the point under (x, y) in place
   const a = homeFit(), px = (x - a.x) / a.s, py = (y - a.y) / a.s, W = mainScreen.offsetWidth, H = mainScreen.offsetHeight;
-  homePos.z = Math.min(Math.max(z, 1), 6); const s = Math.max(W / homePhoto.naturalWidth, H / homePhoto.naturalHeight) * homePos.z;
-  homePos.x = (px + (W / 2 - x) / s) / homePhoto.naturalWidth; homePos.y = (py + (H / 2 - y) / s) / homePhoto.naturalHeight;
+  homePos.z = Math.min(Math.max(z, 1), 6); const s = Math.max(W / homeOwn.w, H / homeOwn.h) * homePos.z;
+  homePos.x = (px + (W / 2 - x) / s) / homeOwn.w; homePos.y = (py + (H / 2 - y) / s) / homeOwn.h;
 }
 homeAdjust.addEventListener('pointerdown', e => { if (e.target !== homeAdjust) return; homeAdjust.setPointerCapture(e.pointerId); homeFingers.set(e.pointerId, [e.clientX, e.clientY]); });
 homeAdjust.addEventListener('pointermove', e => {
-  const old = homeFingers.get(e.pointerId); if (!old || !homePhoto) return;
+  const old = homeFingers.get(e.pointerId); if (!old || !homeOwn || !homeOwn.el) return;
   const mid = () => { const v = [...homeFingers.values()]; return [v.reduce((a, p) => a + p[0], 0) / v.length, v.reduce((a, p) => a + p[1], 0) / v.length, v.length > 1 ? Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) : 0]; };
   const a = mid(); homeFingers.set(e.pointerId, [e.clientX, e.clientY]); const b = mid(), f = homeFit();
-  homePos.x -= (b[0] - a[0]) / (homePhoto.naturalWidth * f.s); homePos.y -= (b[1] - a[1]) / (homePhoto.naturalHeight * f.s);
+  homePos.x -= (b[0] - a[0]) / (homeOwn.w * f.s); homePos.y -= (b[1] - a[1]) / (homeOwn.h * f.s);
   if (a[2] > 10 && b[2] > 10) homeZoom(homePos.z * b[2] / a[2], b[0], b[1]);
   placeHomePhoto(); inkHome();
 });
 for (const t of ['pointerup', 'pointercancel']) homeAdjust.addEventListener(t, e => homeFingers.delete(e.pointerId));
-homeAdjust.addEventListener('wheel', e => { e.preventDefault(); if (!homePhoto) return; homeZoom(homePos.z * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); placeHomePhoto(); inkHome(); }, { passive: false });
+homeAdjust.addEventListener('wheel', e => { e.preventDefault(); if (!homeOwn || !homeOwn.el) return; homeZoom(homePos.z * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); placeHomePhoto(); inkHome(); }, { passive: false });
 
 // --- press and hold an empty part of the screen, as on a phone's lock screen ---
 let homeHold = 0, homeHoldAt = null;
@@ -1064,15 +1211,17 @@ mainScreen.addEventListener('pointerdown', e => {
 mainScreen.addEventListener('pointermove', e => { if (homeHoldAt && Math.hypot(e.clientX - homeHoldAt[0], e.clientY - homeHoldAt[1]) > 10) endHomeHold(); });
 for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, endHomeHold);
 mainScreen.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('resize', () => { if (homeBg === 'photo' && homePhoto) { placeHomePhoto(); inkHome(); } });
+window.addEventListener('resize', () => { if (homeBg === 'photo' && homeOwn) { placeHomePhoto(); inkHome(); } });
 
 // --- restore ---
 try { homePos = Object.assign(homePos, JSON.parse(localStorage.getItem(HOME_POS_KEY) || '{}')); } catch(e) {}
 renderHomeOptions();
 applyHomeBg();
-homeDb('readonly', st => st.get('home-photo')).then(b => b ? loadHomeImage(b) : null).then(p => {
-  if (p && !homePhoto) { setHomePhoto(p); applyHomeBg(); } else if (!p && homeBg === 'photo' && !homePhoto) chooseHomeBg('white');
-}).catch(e => { console.warn('[groma] saved photo could not be read', e); if (homeBg === 'photo' && !homePhoto) { homeBg = 'white'; applyHomeBg(); } });
+ownRead('home-photo').then(m => {
+  if (m && !homeOwn) { homeOwn = m; renderHomeOptions(); applyHomeBg(); } else if (!m && homeBg === 'photo' && !homeOwn) chooseHomeBg('white');
+}).catch(e => { console.warn('[groma] saved background could not be read', e); if (homeBg === 'photo' && !homeOwn) { homeBg = 'white'; applyHomeBg(); } });
+// a phone saving power may refuse to start a video until the screen is touched
+document.addEventListener('pointerdown', () => { for (const [m, on] of [[homeOwn, homeBg === 'photo' && !mainScreen.classList.contains('off-right')], [collOwn, collectiveScreen.classList.contains('own') && isCollectiveVisible()]]) if (on && m && m.kind === 'video' && m.el.paused) m.el.play().catch(() => {}); }, true);
 
 // ==========================================
 // COLLECTIVE (GARGANTUA)
