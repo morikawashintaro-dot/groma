@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>groma</title>
+<meta name="description" content="見なくても押せる。ほかのことをしながらでも押せる。世界中でこれをやっている人の合計時間が出ます。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="groma">
+<meta property="og:title" content="groma">
+<meta property="og:description" content="見なくても押せる。ほかのことをしながらでも押せる。世界中でこれをやっている人の合計時間が出ます。">
+<meta property="og:url" content="https://groma-rho.vercel.app/">
+<meta property="og:image" content="https://groma-rho.vercel.app/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -101,6 +111,25 @@ canvas.vis { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0
 #main.own #time-display::before { opacity: 0; }
 #main.own.ink-light.timed #time-display::before { opacity: 1; background: radial-gradient(closest-side, rgba(0,0,0,0.36), rgba(0,0,0,0.26) 40%, rgba(0,0,0,0)); }
 #main.own.ink-dark.timed #time-display::before { opacity: 1; }
+/* the last day of the year stays until you let go (see STILL). A hole opens under the finger, and closes when it lifts */
+#main.still-fx #home-bh-bg { opacity: 1; background: #000; clip-path: circle(0px at 50% 50%); transition: clip-path 0.7s cubic-bezier(0.5,0,0.3,1); }
+#main.still-fx.still #home-bh-bg { clip-path: circle(80vmax at 50% 50%); transition: clip-path 1.9s cubic-bezier(0.45,0,0.25,1); }
+/* under the circle: the time friends pressed for you, a line of words, and the link to give */
+.time-label { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; font-size: 11px; letter-spacing: 0.02em; margin-left: 0.9em; }
+#box { position: absolute; left: 0; right: 0; top: calc(50% + 116px); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 20px; pointer-events: none; transition: opacity 0.3s; }
+#box [hidden] { display: none; }
+#main.holding #box { opacity: 0; }
+#main.holding #box button { pointer-events: none; }
+#given-line { font-size: 13px; line-height: 1.4; font-family: 'Courier New', monospace; color: #aaa; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+#box-note { font-size: 12px; line-height: 1.9; letter-spacing: 0.02em; color: #999; text-align: center; white-space: pre-line; }
+#box-note:empty { display: none; }
+#box button { pointer-events: auto; font: 13px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; letter-spacing: 0.04em; color: #111; background: rgba(255,255,255,0.7); border: 0.5px solid rgba(0,0,0,0.35); border-radius: 999px; padding: 11px 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#box button.quiet, #box #box-mine { background: none; border-color: transparent; color: #999; font-size: 12px; padding: 8px 20px; }
+#box #box-mine { margin-top: -10px; }
+.ink-light #box button { color: #fff; background: rgba(0,0,0,0.45); border-color: rgba(255,255,255,0.45); }
+.ink-light #given-line, .ink-light #box-note, .ink-light #box button.quiet, .ink-light #box #box-mine { color: rgba(255,255,255,0.85); text-shadow: 0 0 7px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9), 0 0 1px rgba(0,0,0,0.8); }
+.ink-dark #given-line, .ink-dark #box-note, .ink-dark #box button.quiet, .ink-dark #box #box-mine { color: rgba(0,0,0,0.7); text-shadow: 0 0 8px rgba(255,255,255,0.9); }
+.ink-light #box button.quiet, .ink-light #box #box-mine { background: none; border-color: transparent; }
 #own-code { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.92); display: none; flex-direction: column; gap: 14px; padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); color: rgba(255,255,255,0.6); font: 12px/1.7 'Courier New', monospace; }
 #own-code.visible { display: flex; }
 #own-code textarea { flex: 1; min-height: 80px; width: 100%; resize: none; background: rgba(255,255,255,0.06); color: #fff; border: 0.5px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 12px; font: 16px/1.4 'Courier New', monospace; outline: none; }
@@ -196,6 +225,7 @@ input[type=file] { display: none; }
       <span id="elapsed" class="idle">0:00</span>
       <span id="total-disp" class="hidden"></span>
     </div>
+    <div id="box"><p id="given-line" hidden></p><p id="box-note"></p><button id="give" type="button" hidden></button><button id="box-mine" type="button" hidden></button></div>
     <button id="collective-link">∞</button>
     <div id="corner-trigger"><div id="corner-dot"></div></div>
     <svg id="progress-ring" viewBox="0 0 56 56"><circle id="progress-circle" cx="28" cy="28" r="24"/></svg>
@@ -373,48 +403,55 @@ async function sbFetch(path, options = {}) {
   return res.json().catch(() => null);
 }
 
-let sessionId = null;
+let session = null; // the press being recorded: { id, to: whose circle, row: its id there, up: counted as "pressing now", ready }
 
 // Background of the button screen (see BUTTON SCREEN BACKGROUND)
 let homeBg = 'white';
 try { homeBg = localStorage.getItem('groma_home_bg') || 'white'; } catch(e) {}
 
-async function sessionStart() {
-  try {
-    const data = await sbFetch('sessions', {
-      method: 'POST',
-      body: JSON.stringify({ started_at: new Date().toISOString(), duration_seconds: 0 })
-    });
-    if (data && data[0]) sessionId = data[0].id;
-  } catch(e) { console.error('[groma] sessions POST error', e); }
+function sessionStart() {
+  const me = session = { id: null, to: toCode, row: toCode && circleRow(toCode), at: new Date().toISOString(), up: false };
+  me.ready = (async () => {
+    try {
+      const data = await sbFetch('sessions', {
+        method: 'POST',
+        body: JSON.stringify({ ...(me.row ? { id: me.row } : {}), started_at: me.at, duration_seconds: 0 })
+      });
+      if (data && data[0]) me.id = data[0].id;
+    } catch(e) { console.error('[groma] sessions POST error', e); }
 
-  try {
-    await sbFetch('rpc/increment_active', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{}'
-    });
-  } catch(e) { console.error('[groma] increment_active error', e); }
+    me.up = true;
+    try {
+      await sbFetch('rpc/increment_active', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+    } catch(e) { console.error('[groma] increment_active error', e); }
+  })();
 }
 
-async function sessionEnd(durationSec) {
-  try {
-    if (sessionId) {
-      await sbFetch('sessions?id=eq.' + sessionId, {
-        method: 'PATCH',
-        body: JSON.stringify({ ended_at: new Date().toISOString(), duration_seconds: Math.floor(durationSec) })
-      });
-      sessionId = null;
-    }
-  } catch(e) { console.error('[groma] sessions PATCH error', e); }
-
-  try {
-    await sbFetch('rpc/end_session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ duration: Math.floor(durationSec) })
-    });
-  } catch(e) { console.error('[groma] end_session error', e); }
+// leaving: the page is going away, so there is no time to wait for an answer.
+// Answers false only when time pressed for someone has not reached them yet
+async function sessionEnd(durationSec, leaving) {
+  const me = session; session = null;
+  if (!me) return true;
+  const end = { ended_at: new Date().toISOString(), duration_seconds: Math.floor(durationSec) };
+  const row = me.to && end.duration_seconds > 0 ? { id: me.row, started_at: me.at, ...end } : null;
+  if (row) saveKey(UNSENT_KEY, [...readKey(UNSENT_KEY, []), row]);
+  // a short press can end before its start reached the server. Wait, or the count of people pressing would stay one too high
+  if (!leaving || !me.up) await me.ready;
+  const jobs = [];
+  if (row) jobs.push(sendRow(row));
+  else if (me.id) jobs.push(sbFetch('sessions?id=eq.' + me.id, {
+    method: 'PATCH', keepalive: true, body: JSON.stringify(end)
+  }).then(() => true).catch(e => { console.error('[groma] sessions PATCH error', e); return true; }));
+  if (me.up) jobs.push(sbFetch('rpc/end_session', {
+    method: 'POST', keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ duration: end.duration_seconds })
+  }).then(() => true).catch(e => { console.error('[groma] end_session error', e); return true; }));
+  return (await Promise.all(jobs)).every(Boolean);
 }
 
 // Black hole background state (used by updateCollective below and by the background selector)
@@ -1036,8 +1073,195 @@ class Blob { constructor(c){this.colors=c;this.reset();} reset(){this.x=Math.ran
 const enjoyBlobs = Array.from({length:5}, () => new Blob(enjoyColors));
 const endureBlobs = Array.from({length:7}, () => new Blob(endureColors));
 let visAlpha = 0, visLastTs = null;
-function drawVis(ts) { const dt=visLastTs?ts-visLastTs:16;visLastTs=ts;if(holding&&visAlpha<1)visAlpha=Math.min(1,visAlpha+dt*0.003);if(!holding&&visAlpha>0)visAlpha=Math.max(0,visAlpha-dt*0.002);const w=visCanvas.width,h=visCanvas.height;vc.clearRect(0,0,w,h);if(visAlpha>0){const blobs=currentMode==='endure'?endureBlobs:enjoyBlobs;for(const b of blobs)b.update(dt);if(currentMode==='nothing'){vc.fillStyle=homeBg!=='white'?'transparent':`rgba(255,255,255,${visAlpha})`;vc.fillRect(0,0,w,h);}else{vc.fillStyle=currentMode==='endure'?`rgba(20,20,20,${visAlpha})`:`rgba(240,240,240,${visAlpha})`;vc.fillRect(0,0,w,h);for(const b of blobs){const[r,g,bl]=b.getColor();const gx=b.x*w,gy=b.y*h,gr=b.r*Math.max(w,h);const grad=vc.createRadialGradient(gx,gy,0,gx,gy,gr);grad.addColorStop(0,`rgba(${r},${g},${bl},${0.7*visAlpha})`);grad.addColorStop(1,`rgba(${r},${g},${bl},0)`);vc.fillStyle=grad;vc.fillRect(0,0,w,h);}}}requestAnimationFrame(drawVis); }
+function drawVis(ts) { const dt=visLastTs?ts-visLastTs:16;visLastTs=ts;if(holding&&visAlpha<1)visAlpha=Math.min(1,visAlpha+dt*0.003);if(!holding&&visAlpha>0)visAlpha=Math.max(0,visAlpha-dt*0.002);const w=visCanvas.width,h=visCanvas.height;vc.clearRect(0,0,w,h);if(visAlpha>0&&!stillFx){const blobs=currentMode==='endure'?endureBlobs:enjoyBlobs;for(const b of blobs)b.update(dt);if(currentMode==='nothing'){vc.fillStyle=homeBg!=='white'?'transparent':`rgba(255,255,255,${visAlpha})`;vc.fillRect(0,0,w,h);}else{vc.fillStyle=currentMode==='endure'?`rgba(20,20,20,${visAlpha})`:`rgba(240,240,240,${visAlpha})`;vc.fillRect(0,0,w,h);for(const b of blobs){const[r,g,bl]=b.getColor();const gx=b.x*w,gy=b.y*h,gr=b.r*Math.max(w,h);const grad=vc.createRadialGradient(gx,gy,0,gx,gy,gr);grad.addColorStop(0,`rgba(${r},${g},${bl},${0.7*visAlpha})`);grad.addColorStop(1,`rgba(${r},${g},${bl},0)`);vc.fillStyle=grad;vc.fillRect(0,0,w,h);}}}requestAnimationFrame(drawVis); }
 requestAnimationFrame(drawVis);
+
+// ==========================================
+// CIRCLE: one link per person (/to/#<code>). Whoever opens it presses for that person, and the time adds up there.
+// The owner sees one number when they look: no names, no count of people, no notice for each press.
+// A press for someone is an ordinary row in "sessions" whose id starts with their code, so all the presses
+// for one circle lie side by side and are summed without another table.
+//
+// STILL: on December 31, hold past midnight and the date doesn't change until you let go (23:59:60, 61, 62 ...).
+// What ran on goes into the link (/to/#<code>.20261231.97), and whoever presses sees it run on.
+// ==========================================
+const STILL_KEY = 'groma_still', CIRCLE_KEY = 'groma_circle', GIVEN_KEY = 'groma_given', UNSENT_KEY = 'groma_unsent';
+const giveBtn = document.getElementById('give'), givenLine = document.getElementById('given-line'), boxNote = document.getElementById('box-note'), boxMine = document.getElementById('box-mine');
+const SAY = /^ja/i.test(navigator.language || '') ? {
+  own: '誰にも頼まれてないのに押した時間', given: '友だちに押された時間',
+  give: '友だちに押してもらう', card: '年賀状を出す', giveToo: '自分も押してもらう', cardToo: '自分の年賀状も出す', copied: 'リンクをコピーしました', mine: '自分の画面へ',
+  visit: '押しているあいだの時間が、これを渡した人に届きます。\n見なくても押せます。ほかのことをしながらでも。',
+  visitStill: y => '押しているあいだ、これを渡した人の' + y + '年が続きます。\n見なくても押せます。ほかのことをしながらでも。',
+  sent: '届きました。\n通知は行きません。誰が押したかも出ません。', sending: '届けています…', later: '電波が戻ったら届きます。', ended: '渡した人は、ここで離しました。\n', more: '\n続きは、押すと進みます。',
+  tonight: y => '今夜0時をまたいで押すと、\n離すまで' + y + '年が終わりません。', over: y => 'あなたの' + y + '年は、ここまででした。\n年賀状を開いた人が、この続きを見られます。',
+  text: (hello, card) => (hello ? 'あけましておめでとう。' : '') + (card ? '年賀状のかわりです。' : '') + 'ここを押しているあいだの時間が、こちらに届きます。見なくても押せます。'
+} : {
+  own: 'pressed, though nobody asked', given: 'pressed by friends',
+  give: 'ask friends to press', card: 'send a new year card', giveToo: 'ask your friends too', cardToo: 'send yours too', copied: 'link copied', mine: 'my own circle',
+  visit: 'The time you hold goes to whoever gave you this.\nNo need to look. You can do something else.',
+  visitStill: y => 'While you hold, it is still ' + y + ' for whoever gave you this.\nNo need to look. You can do something else.',
+  sent: 'It got there.\nNo notice is sent, and no name.', sending: 'on its way…', later: 'It will get there once you are back online.', ended: 'This is where they let go.\n', more: '\nHold again to see the rest.',
+  tonight: y => 'Hold through midnight tonight.\nIt stays ' + y + ' until you let go.', over: y => 'Your ' + y + ' ended here.\nWhoever opens your card can see it run on.',
+  text: (hello, card) => (hello ? 'Happy new year. ' : '') + (card ? 'Instead of a card: ' : '') + 'The time you hold this comes to me. No need to look.'
+};
+const wall = () => Date.now();
+const pad2 = n => String(n).padStart(2, '0');
+function readKey(k, other) { try { return JSON.parse(localStorage.getItem(k)) || other; } catch(e) { return other; } }
+function saveKey(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} }
+
+// --- the circle ---
+let circle = readKey(CIRCLE_KEY, null), given = readKey(GIVEN_KEY, 0); // your code; the seconds pressed for you
+let toCode = null, toSaid = '';   // whose circle this screen is (null: your own); what to say after a press
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => pad2(b.toString(16))).join('');
+function circleRow(code) { const r = hex(10); return code.slice(0, 8) + '-' + code.slice(8) + '-4' + r.slice(0, 3) + '-8' + r.slice(3, 6) + '-' + r.slice(6, 18); }
+async function fetchGiven() {
+  if (!circle || toCode) return;
+  const at = circle.slice(0, 8) + '-' + circle.slice(8), of = c => at + '-' + c.repeat(4) + '-' + c.repeat(4) + '-' + c.repeat(12);
+  let sum = 0;
+  try {
+    for (let n = 0; n < 50; n++) {
+      const rows = await sbFetch('sessions?select=duration_seconds&id=gte.' + of('0') + '&id=lte.' + of('f') + '&order=id&limit=1000&offset=' + n * 1000);
+      if (!rows) return;
+      rows.forEach(r => { sum += r.duration_seconds || 0; });
+      if (rows.length < 1000) break;
+    }
+  } catch(e) { return; }
+  if (sum !== given) { given = sum; saveKey(GIVEN_KEY, given); }
+  if (!holding) boxRender();
+}
+setInterval(() => { if (!document.hidden && !holding) fetchGiven(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sendUnsent(); fetchGiven(); } });
+
+// Time pressed for someone is kept here until the server has it
+async function sendRow(row) {
+  const rest = { ended_at: row.ended_at, duration_seconds: row.duration_seconds };
+  try {
+    const old = await sbFetch('sessions?id=eq.' + row.id, { method: 'PATCH', keepalive: true, body: JSON.stringify(rest) });
+    if (!(old && old.length)) { const made = await sbFetch('sessions', { method: 'POST', body: JSON.stringify(row) }); if (!(made && made.length)) return false; }
+  } catch(e) { return false; }
+  saveKey(UNSENT_KEY, readKey(UNSENT_KEY, []).filter(r => r.id !== row.id));
+  return true;
+}
+let sendingUnsent = false;
+async function sendUnsent() { if (sendingUnsent) return; sendingUnsent = true; for (const r of readKey(UNSENT_KEY, [])) if (!await sendRow(r)) break; sendingUnsent = false; }
+window.addEventListener('online', sendUnsent);
+
+// --- the date that waits ---
+let stillOn = false, stillFx = false, stillFxTimer = 0; // the hole is open; the hole is set up over the background
+let stillDay = null, stillEnd = 0;  // the day being held, and the moment it should have ended
+let stillGot = null;                // what ran on for the person who gave the link: { day, s, at: seconds seen so far, done }
+let stillNow = null;                // just let go: { d, s }, still on the screen
+const stillCode = day => '' + day.getFullYear() + pad2(day.getMonth() + 1) + pad2(day.getDate());
+const stillDate = day => day.getFullYear() + '.' + pad2(day.getMonth() + 1) + '.' + pad2(day.getDate());
+const stillParse = d => new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8));
+const stillNext = day => new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+const isLastDay = t => t.getMonth() === 11 && t.getDate() === 31;
+const isCardDays = t => isLastDay(t) || (t.getMonth() === 0 && t.getDate() <= 7);
+function stillFace(day, sec) { elapsedEl.textContent = '23:59:' + pad2(sec); totalDispEl.textContent = stillDate(day); totalDispEl.classList.remove('hidden'); }
+
+// The hole is prepared before it is needed, and drawn only while it is open
+function stillHole() {
+  if (homeBg.startsWith('bh-')) return; // a black hole is already there
+  clearTimeout(stillFxTimer); stillFx = true; mainScreen.classList.add('still-fx');
+  if (bhLayer !== homeBhBg || bhWanted !== 'spin') showBh(homeBhBg, 'spin').then(() => { if (!stillOn && stillFx && bh && bhLayer === homeBhBg) bh.stop(); });
+}
+function stillOpen() {
+  stillHole(); stillOn = true;
+  if (stillFx) { if (bh && bhLayer === homeBhBg && homeBhBg.classList.contains('active')) bh.start(); homeBhBg.getBoundingClientRect(); mainScreen.classList.add('still'); }
+  setTimeout(inkHome, 420);
+}
+function stillShut(leave) {
+  stillOn = false; mainScreen.classList.remove('still'); setTimeout(inkHome, 260);
+  if (!stillFx) return;
+  if (bh && bhLayer === homeBhBg) bh.stop();
+  if (leave) stillFxTimer = setTimeout(() => {
+    stillFx = false; homeBhBg.style.transition = 'none'; // or the closed hole would flash while it fades
+    mainScreen.classList.remove('still-fx'); if (!homeBg.startsWith('bh-')) hideBh(homeBhBg);
+    homeBhBg.getBoundingClientRect(); homeBhBg.style.transition = '';
+  }, 800);
+}
+
+// --- called from the button ---
+function stillBegin() {
+  const t = new Date(wall());
+  stillDay = new Date(t.getFullYear(), t.getMonth(), t.getDate()); stillEnd = +stillNext(stillDay);
+  stillNow = null; toSaid = ''; renderTotal();
+  if (stillGot) stillOpen();
+}
+// true while a clock is shown instead of the length of the press
+function stillTick() {
+  if (stillGot) {
+    const at = stillGot.at + sessionSec;
+    if (at >= stillGot.s - 59.1) { stillGot.done = true; endHold(); return true; }
+    stillFace(stillGot.day, 60 + Math.floor(at)); return true;
+  }
+  if (toCode || !isLastDay(stillDay)) return false;
+  const over = (wall() - stillEnd) / 1000;
+  if (over < -60) return false;
+  if (over > -15 && !stillFx) stillHole();
+  if (over >= 0 && !stillOn) stillOpen();
+  stillFace(stillDay, 60 + Math.floor(over)); return true;
+}
+// true when something stays on the screen after letting go
+function stillLetGo() {
+  if (stillGot) {
+    const g = stillGot;
+    if (g.done) { // the person let go here: their next year begins
+      stillGot = null; stillShut(true); toSaid = SAY.ended;
+      elapsedEl.textContent = '0:00:00'; totalDispEl.textContent = stillDate(stillNext(g.day));
+    } else { g.at += sessionSec; stillShut(); }
+    return true;
+  }
+  if (toCode) return true;
+  if (!stillOn) { if (stillFx) stillShut(true); return false; }
+  stillNow = { d: stillCode(stillDay), s: 60 + Math.floor((wall() - stillEnd) / 1000) };
+  const all = readKey(STILL_KEY, {}); all[stillNow.d] = stillNow.s; saveKey(STILL_KEY, all);
+  stillFace(stillDay, stillNow.s); stillShut(true);
+  return true;
+}
+function stillKept() { // what ran on at the end of the last year, while it is still the season for cards
+  const all = readKey(STILL_KEY, {}), d = Object.keys(all).filter(d => /^\d{4}1231$/.test(d) && wall() - stillParse(d) < 8 * 864e5).pop();
+  return d ? '.' + d + '.' + all[d] : '';
+}
+
+// --- what is written under the circle ---
+let boxTimer = 0;
+function timeLine(el, sec, label) { const s = document.createElement('span'); s.className = 'time-label'; s.textContent = label; el.replaceChildren(fmt(sec), s); }
+function boxRender() {
+  clearTimeout(boxTimer);
+  const t = new Date(wall()), card = isCardDays(t), last = isLastDay(t), pressed = !!toSaid;
+  givenLine.hidden = !!toCode || !!stillNow || !(given > 0); if (!givenLine.hidden) timeLine(givenLine, given, SAY.given);
+  boxNote.textContent = toCode ? (pressed ? toSaid : stillGot ? SAY.visitStill(stillGot.day.getFullYear()) : SAY.visit) : stillNow ? SAY.over(stillNow.d.slice(0, 4)) : last ? SAY.tonight(t.getFullYear()) : '';
+  giveBtn.hidden = toCode ? !pressed : !(card || totalSec > 0 || circle);
+  giveBtn.textContent = toCode ? (card ? SAY.cardToo : SAY.giveToo) : card ? SAY.card : SAY.give;
+  giveBtn.classList.toggle('quiet', !card && !toCode);
+  boxMine.hidden = !toCode || !pressed; boxMine.textContent = SAY.mine;
+}
+setInterval(() => { if (!holding && giveBtn.textContent !== SAY.copied) boxRender(); }, 20000);
+giveBtn.addEventListener('click', async () => {
+  if (!circle) { circle = hex(6); saveKey(CIRCLE_KEY, circle); }
+  const t = new Date(wall()), card = isCardDays(t), url = location.origin + '/to/#' + circle + (card ? stillKept() : ''), text = SAY.text(card && !isLastDay(t), card);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); } catch(e) {} return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); } catch(e) { prompt('', url); return; }
+  giveBtn.textContent = SAY.copied; boxTimer = setTimeout(() => { if (!holding) boxRender(); }, 1800);
+});
+boxMine.addEventListener('click', () => circleOpen(null));
+
+// --- opening a link, and going back to your own ---
+function circleOpen(m) { // m: [, code, day, second] from the link, or null for your own screen
+  if (!m) { try { history.replaceState(null, '', location.pathname); } catch(e) {} }
+  toCode = m && m[1] !== circle ? m[1] : null; toSaid = ''; stillNow = null;
+  stillGot = toCode && m[2] && +m[3] >= 60 && +m[3] <= 86460 ? { day: stillParse(m[2]), s: +m[3], at: 0 } : null;
+  clearTimeout(idleTimer); goTo('main'); renderTotal();
+  if (stillGot) { stillHole(); stillFace(stillGot.day, 60); elapsedEl.classList.remove('idle'); } else { if (stillFx) stillShut(true); elapsedEl.classList.add('idle'); }
+  boxRender(); fetchGiven();
+}
+function circleRead() {
+  const m = /^#([0-9a-f]{12})(?:\.(\d{8})\.(\d{2,5}))?$/.exec(location.hash);
+  if (m) circleOpen(m); else { boxRender(); fetchGiven(); }
+  sendUnsent();
+}
+window.addEventListener('hashchange', () => { if (!holding) circleRead(); });
 
 // ==========================================
 // MAIN BUTTON
@@ -1046,12 +1270,42 @@ const btn = document.getElementById('btn'); const elapsedEl = document.getElemen
 let holding = false, startTime = null, timerRaf = null, sessionSec = 0;
 let totalSec = parseInt(localStorage.getItem('groma_total') || '0', 10);
 function fmt(s) { const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0'); }
-function renderTotal() { if(totalSec>0){totalDispEl.textContent=fmt(totalSec);totalDispEl.classList.remove('hidden');} }
-function timerTick() { if(!holding)return;sessionSec=(performance.now()-startTime)/1000;elapsedEl.textContent=fmt(sessionSec);timerRaf=requestAnimationFrame(timerTick); }
-function startHold(e) { e.preventDefault();if(holding)return;if(settingsOpen){closeSettings();return;}holding=true;startTime=performance.now();btn.classList.add('held');elapsedEl.classList.remove('idle');elapsedEl.textContent='0:00';timerRaf=requestAnimationFrame(timerTick);startAudio(currentMode);setBhActive(bhActive);inkHome();sessionStart(); }
-function endHold() { if(!holding)return;holding=false;setBhActive(bhActive);inkHome();btn.classList.remove('held');cancelAnimationFrame(timerRaf);stopAudio();const dur=sessionSec;totalSec+=Math.floor(dur);try{localStorage.setItem('groma_total',String(totalSec));}catch(e){}renderTotal();setTimeout(()=>elapsedEl.classList.add('idle'),1800);sessionEnd(dur); }
+function renderTotal() { timeLine(totalDispEl, totalSec, SAY.own); totalDispEl.classList.toggle('hidden', !(totalSec > 0) || !!toCode); }
+function timerTick() { if(!holding)return;sessionSec=(performance.now()-startTime)/1000;if(!stillTick()&&holding)elapsedEl.textContent=fmt(sessionSec);if(holding)timerRaf=requestAnimationFrame(timerTick); }
+let holdTouch = null, idleTimer = 0, awake = null; // the finger that is holding; the screen stays on while it does
+function startHold(e) {
+  e.preventDefault(); if (holding) return; if (settingsOpen) { closeSettings(); return; }
+  holdTouch = e.changedTouches ? e.changedTouches[0].identifier : null;
+  holding = true; startTime = performance.now(); sessionSec = 0; clearTimeout(idleTimer);
+  btn.classList.add('held'); mainScreen.classList.add('holding');
+  stillBegin();
+  elapsedEl.classList.remove('idle'); if (!stillTick()) elapsedEl.textContent = '0:00';
+  timerRaf = requestAnimationFrame(timerTick);
+  startAudio(currentMode); setBhActive(bhActive); inkHome(); sessionStart();
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (holding) awake = w; else w.release(); }).catch(() => {});
+}
+function endHold(leaving) {
+  if (!holding) return; holding = false; holdTouch = null;
+  cancelAnimationFrame(timerRaf); stopAudio(); if (awake) { awake.release().catch(() => {}); awake = null; }
+  btn.classList.remove('held'); mainScreen.classList.remove('holding');
+  const dur = sessionSec, to = toCode;
+  if (!to) { totalSec += Math.floor(dur); try { localStorage.setItem('groma_total', String(totalSec)); } catch(e) {} } // time for someone else is theirs
+  if (!stillLetGo()) { renderTotal(); idleTimer = setTimeout(() => elapsedEl.classList.add('idle'), 1800); }
+  setBhActive(bhActive); inkHome();
+  const said = toSaid, rest = stillGot ? SAY.more : ''; toSaid = to && dur >= 1 ? said + SAY.sending : said; boxRender();
+  sessionEnd(dur, leaving === true).then(ok => { if (to && toCode === to && !holding && dur >= 1) { toSaid = said + (ok ? SAY.sent : SAY.later) + rest; boxRender(); } });
+}
+function touchOff(e) { endCorner(); if (holdTouch !== null && [...e.touches].some(t => t.identifier === holdTouch)) return; endHold(); } // another finger may come and go
 btn.addEventListener('mousedown', startHold); btn.addEventListener('touchstart', startHold, {passive:false});
-window.addEventListener('mouseup', () => { endCorner(); endHold(); }); window.addEventListener('touchend', () => { endCorner(); endHold(); });
+// No need to look: near the circle is enough, and on a circle someone gave you, anywhere is. Not while the circle flies around
+function nearHold(e) {
+  if (holding || chaosActive || settingsOpen || e.button || e.target.closest('button, input, #corner-trigger, #settings-panel, .collective-bg-sheet, .collective-bg-backdrop, #home-adjust')) return;
+  const r = btn.getBoundingClientRect(), p = e.changedTouches ? e.changedTouches[0] : e;
+  if (toCode || Math.hypot(p.clientX - r.left - r.width / 2, p.clientY - r.top - r.height / 2) < r.width / 2 + 40) startHold(e);
+}
+document.getElementById('main').addEventListener('mousedown', nearHold); document.getElementById('main').addEventListener('touchstart', nearHold, {passive:false});
+window.addEventListener('mouseup', () => { endCorner(); endHold(); }); window.addEventListener('touchend', touchOff); window.addEventListener('touchcancel', touchOff);
+window.addEventListener('pagehide', () => endHold(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) endHold(true); });
 renderTotal();
 
 // ==========================================
@@ -1093,17 +1347,18 @@ function homeTone(what, x, y, w, h) {
   return l / 256 > (has('-dark') ? 0.19 : has('-light') ? 0.29 : 0.24) ? 'dark' : 'light';
 }
 function inkHome() {
-  mainScreen.classList.toggle('own', homeBg === 'photo');
+  mainScreen.classList.toggle('own', homeBg === 'photo' && !stillOn);
   mainScreen.classList.toggle('timed', holding || totalSec > 0);
   let ink = null, link = null, dot = null;
-  if (homeBg === 'photo' && homeOwn) {
+  if (stillOn) ink = link = dot = 'light';
+  else if (homeBg === 'photo' && homeOwn) {
     const W = mainScreen.offsetWidth, H = mainScreen.offsetHeight;
     if (homePos.ink === 'dark' || homePos.ink === 'light') ink = link = dot = homePos.ink;
     else if (homeOwn.kind === 'html') ink = link = dot = homeOwn.tone || 'dark';
     else { ink = homeTone('ink', W / 2 - 80, H / 2 - 110, 160, 230); link = homeTone('link', 0, H - 60, 60, 60); dot = homeTone('dot', W - 60, H - 60, 60, 60); }
   } else if (homeBg !== 'white') { ink = link = dot = 'light'; }
   // while holding, enjoy covers the screen with pale colors and endure with dark ones
-  if (ink && holding && currentMode !== 'nothing') ink = link = dot = currentMode === 'endure' ? 'light' : 'dark';
+  if (ink && holding && !stillOn && currentMode !== 'nothing') ink = link = dot = currentMode === 'endure' ? 'light' : 'dark';
   for (const [k, v] of [['ink', ink], ['link', link], ['dot', dot]]) { mainScreen.classList.toggle(k + '-dark', v === 'dark'); mainScreen.classList.toggle(k + '-light', v === 'light'); }
 }
 
@@ -1113,7 +1368,7 @@ function applyHomeBg() {
   if (own && !ownSafe(homeOwn)) { alert(OWN_STUCK); return chooseHomeBg('white'); }
   homeBgLayer.style.background = homeBg === 'white' ? '#fff' : '#0a0a0a';
   if (own) { ownShow(homeOwn, homeBgLayer, inkHome); placeHomePhoto(); } else ownHide(homeOwn, homeBgLayer);
-  if (homeBg.startsWith('bh-')) showBh(homeBhBg, homeBg.slice(3)); else hideBh(homeBhBg);
+  if (homeBg.startsWith('bh-')) showBh(homeBhBg, homeBg.slice(3)); else if (stillFx) stillHole(); else hideBh(homeBhBg);
   homeBgOptions.querySelectorAll('.collective-bg-option').forEach(o => o.classList.toggle('selected', o.dataset.homeBg === homeBg));
   inkHome();
 }
@@ -1139,7 +1394,8 @@ function openHomeBgSheet() {
   if (o) homeBgOptions.scrollLeft = o.offsetLeft - (homeBgOptions.clientWidth - o.offsetWidth) / 2;
 }
 function closeHomeBgSheet() { homeBgBackdrop.classList.remove('visible'); homeBgSheet.classList.remove('visible'); homeBgSheet.setAttribute('aria-hidden', 'true'); }
-homeBgBackdrop.addEventListener('click', closeHomeBgSheet);
+let homeSheetHeld = false; // opened by a long press whose finger is still down: lifting it is not a tap outside
+homeBgBackdrop.addEventListener('click', () => { if (!homeSheetHeld) closeHomeBgSheet(); });
 document.getElementById('home-bg-link').addEventListener('click', () => { closeSettings(); openHomeBgSheet(); });
 homeBgOptions.addEventListener('click', e => {
   const o = e.target.closest('.collective-bg-option'); if (!o) return;
@@ -1200,13 +1456,14 @@ homeAdjust.addEventListener('wheel', e => { e.preventDefault(); if (!homeOwn || 
 
 // --- press and hold an empty part of the screen, as on a phone's lock screen ---
 let homeHold = 0, homeHoldAt = null;
+window.addEventListener('pointerdown', () => { homeSheetHeld = false; }, true);
 function endHomeHold() { clearTimeout(homeHold); homeHoldAt = null; }
 mainScreen.addEventListener('pointerdown', e => {
   endHomeHold();
   if (e.button || holding || settingsOpen || chaosActive || e.target.closest('button, input, #corner-trigger, #settings-panel, .collective-bg-sheet, .collective-bg-backdrop, #home-adjust')) return;
   const r = btnEl.getBoundingClientRect(); // a press that just misses the button isn't a request to change the background
   if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + 40) return;
-  homeHoldAt = [e.clientX, e.clientY]; homeHold = setTimeout(() => { homeHoldAt = null; if (!holding) openHomeBgSheet(); }, 600);
+  homeHoldAt = [e.clientX, e.clientY]; homeHold = setTimeout(() => { homeHoldAt = null; if (!holding) { homeSheetHeld = true; openHomeBgSheet(); } }, 600);
 });
 mainScreen.addEventListener('pointermove', e => { if (homeHoldAt && Math.hypot(e.clientX - homeHoldAt[0], e.clientY - homeHoldAt[1]) > 10) endHomeHold(); });
 for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, endHomeHold);
@@ -1217,6 +1474,7 @@ window.addEventListener('resize', () => { if (homeBg === 'photo' && homeOwn) { p
 try { homePos = Object.assign(homePos, JSON.parse(localStorage.getItem(HOME_POS_KEY) || '{}')); } catch(e) {}
 renderHomeOptions();
 applyHomeBg();
+circleRead();
 ownRead('home-photo').then(m => {
   if (m && !homeOwn) { homeOwn = m; renderHomeOptions(); applyHomeBg(); } else if (!m && homeBg === 'photo' && !homeOwn) chooseHomeBg('white');
 }).catch(e => { console.warn('[groma] saved background could not be read', e); if (homeBg === 'photo' && !homeOwn) { homeBg = 'white'; applyHomeBg(); } });
